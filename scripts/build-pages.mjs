@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ingestSiteData, writePageManifest } from './lib/ingest.mjs';
+import { loadCatalogueRelease } from './lib/load-catalogue-release.mjs';
 import { escapeHtml, renderDocument } from '../src/components/shell.mjs';
 import { renderHomeMain } from '../src/components/home.mjs';
 import { renderDirectoryMain } from '../src/components/directory.mjs';
@@ -68,6 +69,15 @@ export function buildSitePages(options = {}) {
     ...options,
     siteRoot,
   });
+  const catalogueRelease = loadCatalogueRelease(siteRoot);
+  const releaseVersion =
+    catalogueRelease?.document?.catalogueVersion ||
+    catalogueRelease?.index?.catalogueVersion ||
+    '';
+  const releaseSequence =
+    catalogueRelease?.document?.releaseSequence ||
+    catalogueRelease?.index?.currentReleaseSequence ||
+    '';
 
   if (writeManifest) {
     const manifestPath = path.join(siteRoot, 'content/page-manifest.json');
@@ -129,6 +139,7 @@ export function buildSitePages(options = {}) {
         tasks: data.tasks,
         skills: data.skills,
         directoriesById: data.directoriesById,
+        catalogueRelease,
       });
     } else if (page.pageType === 'directory') {
       const directory = data.directoriesById.get(page.entityId);
@@ -190,6 +201,11 @@ export function buildSitePages(options = {}) {
       jsonLd,
       siteCssHref,
       clientScriptSrc,
+      releaseLabel: releaseVersion
+        ? dict.header.metaReleaseTemplate
+            .replace('{version}', releaseVersion)
+            .replace('{sequence}', String(releaseSequence))
+        : '',
     });
 
     fs.mkdirSync(path.dirname(outFile), { recursive: true });

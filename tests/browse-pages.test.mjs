@@ -8,6 +8,7 @@ import { buildSitePages } from '../scripts/build-pages.mjs';
 import { findForbiddenLeak } from '../scripts/lib/ingest.mjs';
 import { initSearchBox } from '../src/client/site-enhance.js';
 import { renderDirectoryMain } from '../src/components/directory.mjs';
+import { renderHomeMain } from '../src/components/home.mjs';
 import { renderTaskMain } from '../src/components/task.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -150,6 +151,17 @@ test('generates bilingual Home, 8 Directories, and 16 Tasks with VBG shell and z
       assert.equal(dirCardMatches.length, 8);
       const searchItemMatches = homeHtml.match(/data-search-item/g) || [];
       assert.equal(searchItemMatches.length, 62);
+
+      assert.match(homeHtml, /data-catalogue-version="2026\.11\.0"/);
+      assert.match(homeHtml, /data-release-sequence="1"/);
+      assert.match(homeHtml, /data-header-release>2026\.11\.0 · #1</);
+      assert.match(
+        homeHtml,
+        lang === 'zh'
+          ? /同步最新策展精选目录/
+          : /Synced curated catalogue release/,
+      );
+      assert.match(homeHtml, /data-withdrawals-empty/);
 
       // Directory page D01
       const d01Html = fs.readFileSync(
@@ -331,4 +343,38 @@ test('renders explicit empty states when directory has 0 tasks or stage has 0 sk
     skillsBySlug: new Map(),
   });
   assert.match(emptyStageHtml, /暂无合格推荐/);
+});
+
+test('home release record shows a public withdrawal reason', () => {
+  const zhDict = JSON.parse(
+    fs.readFileSync(path.join(siteRoot, 'content/i18n/zh.json'), 'utf8'),
+  );
+  const html = renderHomeMain({
+    lang: 'zh',
+    dict: zhDict,
+    directories: [],
+    tasks: [],
+    skills: [],
+    directoriesById: new Map(),
+    catalogueRelease: {
+      index: { catalogueVersion: '2026.11.1', currentReleaseSequence: 2 },
+      document: {
+        catalogueVersion: '2026.11.1',
+        releaseSequence: 2,
+        changelogSummary: { i18n: { 'zh-Hans': '撤下一条过期技能。' } },
+        withdrawals: [
+          {
+            entityId: 'skill-old',
+            reasonPublic: '上游仓库已停止维护',
+            withdrawnAt: '2026-11-08T00:00:00Z',
+          },
+        ],
+      },
+    },
+  });
+  assert.match(html, /data-catalogue-version="2026\.11\.1"/);
+  assert.match(html, /撤下一条过期技能/);
+  assert.match(html, /data-withdrawal="skill-old"/);
+  assert.match(html, /上游仓库已停止维护/);
+  assert.equal(html.includes('data-withdrawals-empty'), false);
 });

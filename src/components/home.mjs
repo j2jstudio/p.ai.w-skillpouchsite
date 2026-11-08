@@ -68,6 +68,58 @@ function buildSearchItems({ lang, dict, directories, tasks, skills, directoriesB
   return items;
 }
 
+function catalogueText(value, lang) {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  if (!value || typeof value !== 'object') {
+    return '';
+  }
+  const key = lang === 'en' ? 'en' : 'zh-Hans';
+  const fromI18n = value.i18n?.[key] || value[key] || '';
+  return String(fromI18n).trim();
+}
+
+export function renderCatalogueRelease({ lang, dict, catalogueRelease }) {
+  const copy = dict.home;
+  const index = catalogueRelease?.index || null;
+  const document = catalogueRelease?.document || null;
+  const version = document?.catalogueVersion || index?.catalogueVersion || '';
+  const sequence = document?.releaseSequence || index?.currentReleaseSequence || '';
+  const changelog = catalogueText(document?.changelogSummary, lang);
+  const withdrawals = Array.isArray(document?.withdrawals) ? document.withdrawals : [];
+
+  const versionRow = version
+    ? `<p class="vbg-meta" data-catalogue-version="${escapeHtml(version)}" data-release-sequence="${escapeHtml(String(sequence))}">${escapeHtml(copy.releaseVersionTemplate.replace('{version}', version).replace('{sequence}', String(sequence)))}</p>`
+    : `<p class="vbg-custom-empty-box" data-catalogue-version-empty>${escapeHtml(copy.releaseVersionEmpty)}</p>`;
+
+  const changelogRow = changelog
+    ? `<p data-catalogue-changelog>${escapeHtml(changelog)}</p>`
+    : `<p class="vbg-custom-empty-box" data-catalogue-changelog-empty>${escapeHtml(copy.releaseChangelogEmpty)}</p>`;
+
+  const withdrawalRows = withdrawals.length
+    ? `<ul class="vbg-custom-bullet-list" data-withdrawals>
+        ${withdrawals
+          .map((item) => {
+            const reason = catalogueText(item.reasonPublic, lang) || copy.releaseWithdrawalReasonEmpty;
+            const when = item.withdrawnAt ? String(item.withdrawnAt) : '';
+            return `<li data-withdrawal="${escapeHtml(item.entityId || item.id || '')}">${escapeHtml(reason)}${when ? ` <span class="vbg-meta">(${escapeHtml(when)})</span>` : ''}</li>`;
+          })
+          .join('\n')}
+      </ul>`
+    : `<p class="vbg-custom-empty-box" data-withdrawals-empty>${escapeHtml(copy.releaseWithdrawalsEmpty)}</p>`;
+
+  return `<section class="vbg-custom-section-block" aria-labelledby="home-release-heading" data-catalogue-release>
+      <h2 id="home-release-heading" class="vbg-heading-24">${escapeHtml(copy.releaseHeading)}</h2>
+      ${versionRow}
+      <h3 class="vbg-heading-20">${escapeHtml(copy.releaseChangelogHeading)}</h3>
+      ${changelogRow}
+      <h3 class="vbg-heading-20">${escapeHtml(copy.releaseWithdrawalsHeading)}</h3>
+      ${withdrawalRows}
+      <p class="vbg-meta">${escapeHtml(copy.releaseReviewNote)}</p>
+    </section>`;
+}
+
 export function renderHomeMain({
   lang,
   dict,
@@ -75,6 +127,7 @@ export function renderHomeMain({
   tasks,
   skills,
   directoriesById,
+  catalogueRelease = null,
 }) {
   const dirCards = directories
     .map((directory) => renderDirectoryCard({ lang, dict, directory }))
@@ -140,6 +193,8 @@ export function renderHomeMain({
         </ul>
       </div>
     </section>
+
+    ${renderCatalogueRelease({ lang, dict, catalogueRelease })}
 
     <section class="vbg-custom-section-block" aria-labelledby="home-curation-heading">
       <h2 id="home-curation-heading" class="vbg-heading-24">${escapeHtml(dict.home.curationHeading)}</h2>

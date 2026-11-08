@@ -40,6 +40,7 @@ export function renderSiteHeader({
   currentDirectoryId = '',
   isDirectoryPage = false,
   alternatePath,
+  releaseLabel = '',
 }) {
   const altHreflang = lang === 'zh' ? 'en' : 'zh-Hans';
 
@@ -74,7 +75,7 @@ export function renderSiteHeader({
           <span class="vbg-identity"><a class="vbg-custom-brand" href="/${lang}/index.html">${escapeHtml(dict.siteName)}</a></span>
           <div class="vbg-document-meta">
             <span class="vbg-meta">${escapeHtml(dict.header.metaCatalogue)}</span>
-            <span class="vbg-meta">${escapeHtml(dict.header.metaRelease)}</span>
+            <span class="vbg-meta" data-header-release>${escapeHtml(releaseLabel || dict.header.metaRelease)}</span>
             <a class="vbg-custom-lang-link" data-lang-switch="header" href="${escapeHtml(alternatePath)}" hreflang="${altHreflang}">${escapeHtml(dict.header.langSwitchLabel)}</a>
           </div>
         </div>
@@ -130,6 +131,7 @@ export function renderDocument({
   jsonLd = null,
   siteCssHref,
   clientScriptSrc,
+  releaseLabel = '',
 }) {
   const zhPath = page.lang === 'zh' ? page.routePath : page.alternatePath;
   const enPath = page.lang === 'en' ? page.routePath : page.alternatePath;
@@ -176,6 +178,7 @@ export function renderDocument({
         currentDirectoryId,
         isDirectoryPage: page.pageType === 'directory',
         alternatePath: page.alternatePath,
+        releaseLabel,
       })}
       <main id="main" class="vbg-custom-page-main">
         ${mainHtml}
