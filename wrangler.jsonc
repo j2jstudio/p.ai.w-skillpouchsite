@@ -5,5 +5,8 @@
     "directory": "./dist",
     "html_handling": "none",
     "not_found_handling": "none"
-  }
+  },
+  // Workers Previews（`npx wrangler preview`）要求存在该块；可为空。
+  // 生产 Deploy command 仍用 `npx wrangler deploy`，见部署指南。
+  "previews": {}
 }
